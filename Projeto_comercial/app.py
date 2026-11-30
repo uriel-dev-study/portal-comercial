@@ -1,12 +1,21 @@
-from decimal import Decimal 
 
+import os
+from decimal import Decimal
+
+from dotenv import load_dotenv
 from flask import Flask, abort, render_template, request
 from mysql.connector import Error
 
 from conexao import consultar, consultar_um
 
+load_dotenv()
 
 app = Flask(__name__)
+app.config["SECRET_KEY"] = os.getenv(
+    "FLASK_SECRET_KEY",
+    "chave-local-apenas-para-desenvolvimento"
+)
+
 
 @app.route("/")
 def inicio():
@@ -18,7 +27,6 @@ def sobre():
     return render_template("sobre.html")
 
 
-
 @app.route("/produtos")
 def produtos():
     busca = request.args.get("busca", "").strip()
@@ -27,7 +35,7 @@ def produtos():
         SELECT
             p.id_produto AS id,
             p.nome_produto AS produto,
-            c.categoria,
+            c.categoria AS categoria,
             p.preco_unit AS preco
         FROM produtos AS p
         INNER JOIN categorias AS c
@@ -42,23 +50,9 @@ def produtos():
         "tabela.html",
         titulo="Produtos",
         dados=dados,
-        busca=busca
+        busca=busca,
+        vazio="Nenhum produto encontrado."
     )
-
-
-@app.errorhandler(404)
-def pagina_nao_encontrada(error):
-    return "Página não encontrada!", 404
-
-@app.errorhandler(500)
-def erro_interno(error):
-    return "Erro interno do servidor!", 500
-
-def erro_banco(erro):
-    """Qualquer erro de banco fora de um formulário cai aqui."""
-    app.logger.error("Falha MySQL %s", erro.errno)
-    mensagem = "Falha ao acessar o banco. Confira o .env e se o MYSQL está ligado."
-    return render_template("erro.html", mensagem=mensagem), 503
 
 
 @app.route("/clientes")
@@ -83,7 +77,7 @@ def clientes():
         titulo="Clientes",
         dados=dados,
         busca=busca,
-        vazio="Nenhum cliente com esse nome"
+        vazio="Nenhum cliente encontrado."
     )
 
 
@@ -121,30 +115,22 @@ def relatorios():
 
         UNION ALL
 
-        SELECT
-            'Total de clientes',
-            COUNT(*)
+        SELECT 'Total de clientes', COUNT(*)
         FROM clientes
 
         UNION ALL
 
-        SELECT
-            'Total de lojas',
-            COUNT(*)
+        SELECT 'Total de lojas', COUNT(*)
         FROM lojas
 
         UNION ALL
 
-        SELECT
-            'Total de vendedores',
-            COUNT(*)
+        SELECT 'Total de vendedores', COUNT(*)
         FROM vendedores
 
         UNION ALL
 
-        SELECT
-            'Total de pedidos',
-            COUNT(*)
+        SELECT 'Total de pedidos', COUNT(*)
         FROM pedidos
 
         UNION ALL
@@ -190,11 +176,14 @@ def pedidos():
         LIMIT 100
     """
 
+    dados = consultar(sql)
+
     return render_template(
         "tabela.html",
         titulo="Pedidos (100 mais recentes)",
-        dados=consultar(sql),
-        detalhe="pedido_detalhe"
+        dados=dados,
+        detalhe="pedido_detalhe",
+        vazio="Nenhum pedido encontrado."
     )
 
 
@@ -216,7 +205,6 @@ def categorias():
         dados=dados,
         vazio="Nenhuma categoria cadastrada."
     )
-
 
 
 @app.route("/vendedores")
@@ -242,6 +230,7 @@ def vendedores():
         vazio="Nenhum vendedor cadastrado."
     )
 
+
 @app.route("/locais")
 def locais():
     sql = """
@@ -263,45 +252,125 @@ def locais():
     )
 
 
-@app.route('/pedidos/<int:ident>')
+@app.route("/pedidos/<int:ident>")
 def pedido_detalhe(ident):
-    pedido = consultar_um("""
-        SELECT P.ID_Pedido, P.Data_Pedido, P.Valor_Total, P.Origem_Registro,
-               CONCAT(C.Nome, ' ', C.Sobrenome) AS Cliente, L.Loja,
-               V.Nome AS Vendedor, S.Descricao AS Status
-        FROM pedidos AS P
-        INNER JOIN clientes AS C ON C.ID_Cliente = P.ID_Cliente
-        INNER JOIN lojas AS L ON L.ID_Loja = P.ID_Loja
-        INNER JOIN status_pedido AS S ON S.ID_Status = P.ID_Status
-        LEFT JOIN vendedores AS V ON V.ID_Vendedor = P.ID_Vendedor
-        WHERE P.ID_Pedido = %s
-    """, (ident,))
+
+    pedido = consultar_um(
+        """
+        SELECT
+            p.id_pedido AS ID_Pedido,
+            p.data_pedido AS Data_Pedido,
+            p.valor_total AS Valor_Total,
+            p.origem_registro AS Origem_Registro,
+            CONCAT(c.nome, ' ', c.sobrenome) AS Cliente,
+            l.loja AS Loja,
+            v.nome AS Vendedor,
+            s.descricao AS Status
+        FROM pedidos AS p
+        INNER JOIN clientes AS c
+            ON c.id_cliente = p.id_cliente
+        INNER JOIN lojas AS l
+            ON l.id_loja = p.id_loja
+        INNER JOIN status_pedido AS s
+            ON s.id_status = p.id_status
+        LEFT JOIN vendedores AS v
+            ON v.id_vendedor = p.id_vendedor
+        WHERE p.id_pedido = %s
+        """,
+        (ident,)
+    )
 
     if pedido is None:
         abort(404)
 
-    itens = consultar("""
-        SELECT pr.Nome_Produto AS Produto, i.Quantidade, i.Preco_Unit AS Preco,
-               i.Desconto_Valor AS Desconto,
-               i.Quantidade * i.Preco_Unit - i.Desconto_Valor + i.Ajuste_Valor AS Subtotal
+    itens = consultar(
+        """
+        SELECT
+            pr.nome_produto AS Produto,
+            i.quantidade AS Quantidade,
+            i.preco_unit AS Preco,
+            i.desconto_valor AS Desconto,
+            (
+                i.quantidade * i.preco_unit
+                - COALESCE(i.desconto_valor, 0)
+                + COALESCE(i.ajuste_valor, 0)
+            ) AS Subtotal
         FROM itens_pedido AS i
-        INNER JOIN produtos AS pr ON pr.ID_Produto = i.ID_Produto
-        WHERE i.ID_Pedido = %s
-        ORDER BY i.ID_Item
-    """, (ident,))
+        INNER JOIN produtos AS pr
+            ON pr.id_produto = i.id_produto
+        WHERE i.id_pedido = %s
+        ORDER BY i.id_item
+        """,
+        (ident,)
+    )
 
-    pagamentos = consultar("""
-        SELECT pg.ID_Pagamento AS ID, f.Descricao AS Forma, s.Descricao AS Status,
-               pg.Valor_Pagamento AS Valor, pg.Data_Pagamento AS Data
+    pagamentos = consultar(
+        """
+        SELECT
+            pg.id_pagamento AS ID,
+            f.descricao AS Forma,
+            s.descricao AS Status,
+            pg.valor_pagamento AS Valor,
+            pg.data_pagamento AS Data
         FROM pagamentos AS pg
-        INNER JOIN formas_pagamento AS f ON f.ID_Forma = pg.ID_Forma
-        INNER JOIN status_pagamento AS s ON s.ID_Status = pg.ID_Status
-        WHERE pg.ID_Pedido = %s
-        ORDER BY pg.ID_Pagamento
-    """, (ident,))
+        INNER JOIN formas_pagamento AS f
+            ON f.id_forma = pg.id_forma
+        INNER JOIN status_pagamento AS s
+            ON s.id_status = pg.id_status
+        WHERE pg.id_pedido = %s
+        ORDER BY pg.id_pagamento
+        """,
+        (ident,)
+    )
 
-    soma_itens = sum((i['Subtotal'] for i in itens), Decimal("0.00"))
+    soma_itens = sum(
+        (
+            Decimal(str(item["Subtotal"] or 0))
+            for item in itens
+        ),
+        Decimal("0.00")
+    )
 
-    return render_template("pedido_detalhe.html", pedido=pedido, itens=itens,
-                           pagamentos=pagamentos, soma_itens=soma_itens)
+    return render_template(
+        "pedido_detalhe.html",
+        pedido=pedido,
+        itens=itens,
+        pagamentos=pagamentos,
+        soma_itens=soma_itens
+    )
 
+
+@app.errorhandler(404)
+def pagina_nao_encontrada(error):
+    return render_template(
+        "erro.html",
+        mensagem="Página não encontrada."
+    ), 404
+
+
+@app.errorhandler(Error)
+def erro_banco(error):
+    app.logger.exception("Falha na conexão ou consulta MySQL.")
+
+    return render_template(
+        "erro.html",
+        mensagem=(
+            "Não foi possível acessar o banco de dados. "
+            "Verifique as configurações do arquivo .env "
+            "e se o servidor MySQL está funcionando."
+        )
+    ), 503
+
+
+@app.errorhandler(500)
+def erro_interno(error):
+    app.logger.exception("Erro interno da aplicação.")
+
+    return render_template(
+        "erro.html",
+        mensagem="Ocorreu um erro interno no servidor."
+    ), 500
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

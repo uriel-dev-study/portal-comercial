@@ -1,13 +1,138 @@
-body { font-family: system-ui, sans-serif; margin: 0; color: #222; background: #fafafa; }
-header { background: #1f3b5a; color: #fff; padding: 12px 16px; }
-nav a { color: #fff; margin-right: 12px; text-decoration: none; }
-main { padding: 16px; max-width: 1100px; margin: auto; }
-table { border-collapse: collapse; width: 100%; background: #fff; margin-bottom: 16px; }
-th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
-th { background: #e8eef5; }
-label { display: block; font-weight: 600; margin-top: 8px; }
-input, select { padding: 6px; min-width: 260px; }
-button, .botao { background: #1f3b5a; color: #fff; border: 0; padding: 8px 14px; text-decoration: none; cursor: pointer}
-.perigo { background: #a52a2a; margin-top: 16px; }
-.aviso { background: #fff3cd; border: 1px solid #e0c060; padding: 8px; }
-footer { text-align: center; color: #777; padding: 16px; font-size: 0.9em; }
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: system-ui, sans-serif;
+    margin: 0;
+    color: #222;
+    background: #fafafa;
+}
+
+header {
+    background: #1f3b5a;
+    color: #fff;
+    padding: 16px;
+}
+
+header strong {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 20px;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+nav a {
+    color: #fff;
+    text-decoration: none;
+}
+
+nav a:hover {
+    text-decoration: underline;
+}
+
+main {
+    padding: 20px;
+    max-width: 1100px;
+    margin: auto;
+    min-height: 70vh;
+}
+
+h1, h2 {
+    color: #1f3b5a;
+}
+
+.tabela-responsiva {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    background: #fff;
+    margin-bottom: 16px;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 9px;
+    text-align: left;
+}
+
+th {
+    background: #e8eef5;
+}
+
+tr:hover {
+    background: #f5f7fa;
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    margin-top: 12px;
+    margin-bottom: 5px;
+}
+
+input, select {
+    padding: 9px;
+    min-width: 260px;
+    max-width: 100%;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+}
+
+button, .botao {
+    display: inline-block;
+    background: #1f3b5a;
+    color: #fff;
+    border: 0;
+    padding: 9px 14px;
+    text-decoration: none;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+button:hover, .botao:hover {
+    background: #315c87;
+}
+
+.aviso {
+    background: #fff3cd;
+    border: 1px solid #e0c060;
+    padding: 10px;
+    border-radius: 4px;
+}
+
+footer {
+    text-align: center;
+    color: #777;
+    padding: 16px;
+    font-size: 0.9em;
+}
+
+@media (max-width: 600px) {
+    main {
+        padding: 12px;
+    }
+
+    nav {
+        gap: 8px;
+    }
+
+    table {
+        font-size: 13px;
+    }
+
+    input, select {
+        min-width: 0;
+        width: 100%;
+    }
+}

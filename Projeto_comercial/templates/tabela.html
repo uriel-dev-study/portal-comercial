@@ -1,7 +1,9 @@
 
 {% extends "base.html" %}
 
-{% block titulo %}{{ titulo }} | Portal Comercial{% endblock %}
+{% block titulo %}
+    {{ titulo }} | Portal Comercial
+{% endblock %}
 
 {% block conteudo %}
 
@@ -9,65 +11,72 @@
 
 {% if novo %}
     <p>
-        <a class="botao" href="{{ url_for(novo) }}">Cadastrar</a>
+        <a class="botao" href="{{ url_for(novo) }}">
+            Cadastrar
+        </a>
     </p>
 {% endif %}
 
 {% if busca is defined %}
     <form method="get">
         <label for="busca">Pesquisar</label>
+
         <input
+            type="search"
             id="busca"
             name="busca"
             value="{{ busca }}"
         >
+
         <button type="submit">Pesquisar</button>
     </form>
 {% endif %}
 
 {% if dados %}
 
-    <table>
-        <thead>
-            <tr>
-                {% for coluna in dados[0].keys() %}
-                    <th>{{ coluna }}</th>
-                {% endfor %}
-
-                {% if editar or detalhe %}
-                    <th>Ações</th>
-                {% endif %}
-            </tr>
-        </thead>
-
-        <tbody>
-            {% for linha in dados %}
+    <div class="tabela-responsiva">
+        <table>
+            <thead>
                 <tr>
-                    {% for valor in linha.values() %}
-                        <td>
-                            {{ "Não informado" if valor is none else valor }}
-                        </td>
+                    {% for coluna in dados[0].keys() %}
+                        <th>{{ coluna }}</th>
                     {% endfor %}
 
                     {% if editar or detalhe %}
-                        <td>
-                            {% if editar %}
-                                <a href="{{ url_for(editar, ident=linha.id) }}">
-                                    Editar
-                                </a>
-                            {% endif %}
-
-                            {% if detalhe %}
-                                <a href="{{ url_for(detalhe, ident=linha.id) }}">
-                                    Ver itens
-                                </a>
-                            {% endif %}
-                        </td>
+                        <th>Ações</th>
                     {% endif %}
                 </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+
+            <tbody>
+                {% for linha in dados %}
+                    <tr>
+                        {% for valor in linha.values() %}
+                            <td>
+                                {{ "Não informado" if valor is none else valor }}
+                            </td>
+                        {% endfor %}
+
+                        {% if editar or detalhe %}
+                            <td>
+                                {% if editar %}
+                                    <a href="{{ url_for(editar, ident=linha.id) }}">
+                                        Editar
+                                    </a>
+                                {% endif %}
+
+                                {% if detalhe %}
+                                    <a href="{{ url_for(detalhe, ident=linha.id) }}">
+                                        Ver detalhes
+                                    </a>
+                                {% endif %}
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
 {% else %}
 

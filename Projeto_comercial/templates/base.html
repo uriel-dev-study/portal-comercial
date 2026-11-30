@@ -4,11 +4,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <title>{% block titulo %}Portal Comercial{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
+
     <header>
         <strong>Portal Comercial</strong>
 
@@ -27,15 +31,19 @@
     </header>
 
     <main>
+
         {% for mensagem in get_flashed_messages() %}
             <p class="aviso">{{ mensagem }}</p>
         {% endfor %}
 
         {% block conteudo %}{% endblock %}
+
     </main>
 
     <footer>
-        Laboratório local com banco_v3. Não publicar na internet.
+        Laboratório local com banco_v3.
+        Não publicar na internet.
     </footer>
+
 </body>
 </html>
